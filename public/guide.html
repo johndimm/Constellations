@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guide · Constellations</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { min-height: 100vh; background: #000; color: #e5e5e5; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    .bar { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid #202024; }
+    .left { display: flex; align-items: center; gap: 10px; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #2a2a2e; background: #151517; color: #a1a1aa; border-radius: 10px; padding: 8px 12px; font-size: 13px; text-decoration: none; }
+    .chip:hover { color: #e5e5e5; }
+    main { max-width: 680px; margin: 0 auto; padding: 56px 24px; }
+    h1 { font-size: 34px; color: #fff; }
+    .sub { font-size: 18px; color: #a1a1aa; margin-top: 10px; }
+    .body { margin-top: 28px; font-size: 15.5px; line-height: 1.7; color: #d4d4d8; }
+    h2 { font-size: 20px; color: #fff; margin-top: 36px; margin-bottom: 12px; }
+    p { margin-bottom: 12px; }
+    ul, ol { margin: 12px 0 12px 24px; }
+    li { margin: 6px 0; line-height: 1.6; }
+    code { background: #1e1e22; padding: 2px 6px; border-radius: 4px; font-size: 14px; }
+    .footer { margin-top: 36px; padding-top: 22px; border-top: 1px solid #202024; display: flex; flex-wrap: wrap; align-items: center; gap: 20px; font-size: 14px; }
+    .primary { background: #f4f4f5; color: #18181b; font-weight: 600; border-radius: 10px; padding: 10px 18px; text-decoration: none; }
+    .muted { color: #a1a1aa; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <div class="left">
+      <span style="font-size:17px;font-weight:600;color:#fff;">Constellations</span>
+    </div>
+    <a class="chip" href="/">Open app ↗</a>
+  </div>
+  <main>
+    <h1>User Guide</h1>
+    <p class="sub">Browse the collaboration graph of anything</p>
+
+    <div class="body">
+      <h2>Getting started</h2>
+      <p>Type a name or topic into the search box — a person, a movie, a university, a band — and press Enter. The app queries a language model to find collaborators and builds a force-directed graph around your starting point.</p>
+
+      <h2>Navigating the graph</h2>
+      <ul>
+        <li><strong>Click a node</strong> to expand it — the graph grows outward, revealing that node's collaborators.</li>
+        <li><strong>Drag nodes</strong> to rearrange the layout. The force simulation settles around your arrangement.</li>
+        <li><strong>Zoom</strong> with your scroll wheel or trackpad pinch gesture.</li>
+        <li><strong>Pan</strong> by clicking and dragging the background.</li>
+      </ul>
+
+      <h2>Sharing a starting point</h2>
+      <p>You can share a direct link by adding query parameters to the URL:</p>
+      <ul>
+        <li><code>?q=Coursera</code> — start from a topic</li>
+        <li><code>?start=Andrew+Ng&end=Sebastian+Thrun</code> — explore the path between two people</li>
+      </ul>
+
+      <h2>How it works</h2>
+      <p>The graph is built on the fly from live language-model queries — there is no pre-built database. Each exploration produces a unique graph. D3 provides the force-directed layout, and portrait images come from Wikimedia Commons when available.</p>
+      <p>The one constraint: the people in the graph need Wikipedia pages for the model to find them reliably.</p>
+    </div>
+
+    <div class="footer">
+      <a class="primary" href="/">Open Constellations ↗</a>
+      <a class="muted" href="/about.html">About</a>
+    </div>
+  </main>
+</body>
+</html>
