@@ -1,6 +1,6 @@
 "use client";
 import React from 'react';
-import { ChevronRight, ChevronLeft, Home, X } from 'lucide-react';
+import { ChevronRight, ChevronLeft, X } from 'lucide-react';
 import { GraphNode } from '../types';
 
 interface AppHeaderProps {
@@ -17,8 +17,6 @@ interface AppHeaderProps {
      * even if pointer-event layering blocked the old button. `onClick` can still run for cleanup.
      */
     closeHref?: string;
-    /** Landing / hub URL for the house control (default `/`). */
-    homeHref?: string;
     /**
      * When the host app shows its own top bar (e.g. Trailer Vision nav, ~44px), set so this header
      * does not sit at viewport top:0 and steal clicks from the host nav. Use `top-11` for 2.75rem.
@@ -35,7 +33,6 @@ const AppHeader: React.FC<AppHeaderProps> = ({
     setSidebarToggleSignal,
     onClose,
     closeHref,
-    homeHref = "/",
     offsetTopClass = "top-0",
 }) => {
     if (!showHeader) return null;
@@ -60,16 +57,6 @@ const AppHeader: React.FC<AppHeaderProps> = ({
                 >
                     {panelCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
                 </button>
-                {homeHref ? (
-                    <a
-                        href={homeHref}
-                        title="Film & Music — return to hub"
-                        className="w-9 h-9 sm:w-10 sm:h-10 bg-slate-800/80 border border-slate-700 rounded-lg flex items-center justify-center text-slate-300 hover:text-white transition flex-shrink-0"
-                        aria-label="Home"
-                    >
-                        <Home size={18} strokeWidth={2} aria-hidden />
-                    </a>
-                ) : null}
                 <span className="text-base sm:text-lg font-bold text-red-500 whitespace-nowrap">
                     Constellations
                 </span>
