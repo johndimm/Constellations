@@ -23,32 +23,8 @@ function store(provider: string, models: ModelInfo[]): ModelInfo[] {
   return models;
 }
 
-async function fetchGeminiModels(): Promise<ModelInfo[]> {
-  const key = process.env.GEMINI_API_KEY || process.env.VITE_API_KEY || process.env.VITE_GEMINI_API_KEY || "";
-  if (!key) return [];
-  const hit = cached("gemini");
-  if (hit) return hit;
-  try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${key}&pageSize=100`);
-    if (!res.ok) return [];
-    const data = await res.json() as { models?: any[] };
-    const models = (data.models ?? [])
-      .filter((m: any) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
-      .filter((m: any) => !/embedding|aqa|vision-001/i.test(m.name ?? ""))
-      .map((m: any) => ({
-        provider: "gemini",
-        id: String(m.name ?? "").replace(/^models\//, ""),
-        displayName: m.displayName || String(m.name ?? "").replace(/^models\//, ""),
-      }))
-      .sort((a: ModelInfo, b: ModelInfo) => a.id.localeCompare(b.id));
-    return store("gemini", models);
-  } catch {
-    return [];
-  }
-}
-
 async function fetchAnthropicModels(): Promise<ModelInfo[]> {
-  const key = process.env.VITE_ANTHROPIC_API_KEY || "";
+  const key = process.env.ANTHROPIC_API_KEY || "";
   if (!key) return [];
   const hit = cached("anthropic");
   if (hit) return hit;
@@ -108,20 +84,19 @@ function isOpenAIChatModel(id: string): boolean {
 }
 
 async function fetchDeepSeekModels(): Promise<ModelInfo[]> {
-  const key = process.env.VITE_DEEPSEEK_API_KEY || "";
-  const baseUrl = process.env.VITE_DEEPSEEK_BASE_URL || "https://api.deepseek.com/v1";
+  const key = process.env.DEEPSEEK_API_KEY || "";
+  const baseUrl = process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com/v1";
   return fetchOpenAICompatibleModels("deepseek", baseUrl, key, () => true);
 }
 
 async function fetchOpenAIModels(): Promise<ModelInfo[]> {
-  const key = process.env.VITE_OPENAI_API_KEY || "";
-  const baseUrl = process.env.VITE_OPENAI_BASE_URL || "https://api.openai.com/v1";
+  const key = process.env.OPENAI_API_KEY || "";
+  const baseUrl = process.env.OPENAI_BASE_URL || "https://api.openai.com/v1";
   return fetchOpenAICompatibleModels("openai", baseUrl, key, isOpenAIChatModel);
 }
 
 export async function fetchAllModels(): Promise<ModelInfo[]> {
   const results = await Promise.allSettled([
-    fetchGeminiModels(),
     fetchAnthropicModels(),
     fetchDeepSeekModels(),
     fetchOpenAIModels(),
@@ -131,7 +106,6 @@ export async function fetchAllModels(): Promise<ModelInfo[]> {
 
 export async function fetchModelsForProvider(provider: string): Promise<ModelInfo[]> {
   switch (provider) {
-    case "gemini":    return fetchGeminiModels();
     case "anthropic": return fetchAnthropicModels();
     case "deepseek":  return fetchDeepSeekModels();
     case "openai":    return fetchOpenAIModels();

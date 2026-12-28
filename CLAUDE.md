@@ -26,31 +26,29 @@ Both must be running. The browser talks to the cache server for all AI calls (pr
 
 ### LLM routing
 `services/aiService.ts` dispatches all LLM calls:
-- `"gemini"` → `geminiService.ts` (Google GenAI, structured JSON schema output)
 - `"deepseek"` / `"openai"` / `"anthropic"` → `deepseekService.ts` (handles all three via `callAltLlm`)
 
 Provider is read from:
 1. `localStorage["constellations_llm_provider"]` (browser UI selector in ControlPanel)
-2. `VITE_AI_PROVIDER` env var
+2. `NEXT_PUBLIC_AI_PROVIDER` env var
 3. Default: `"deepseek"`
 
 When the browser calls the proxy server, it sends `llmProvider` in the request body. The server calls `setServerLlmOverride(provider)` before each AI endpoint call so the server-side LLM matches the browser selection.
 
 ### Proxy pattern
-When `VITE_CACHE_URL` is set (always in dev, points to `http://localhost:4000`):
+When `NEXT_PUBLIC_CONSTELLATIONS_URL` is set (always in dev, points to `http://localhost:4000`):
 - All AI calls go through the cache server (`/api/ai/classify-start`, `/api/ai/classify`, `/api/ai/connections`, `/api/ai/works`, `/api/ai/path`, `/api/ai/title`)
 - The server checks its PostgreSQL cache first, then calls the LLM
-- `shouldProxy()` → true in browser when `VITE_CACHE_URL` is set
+- `shouldProxy()` → true in browser when `NEXT_PUBLIC_CONSTELLATIONS_URL` is set
 
 ### Key env vars (`.env.local`)
+`NEXT_PUBLIC_*` values are compiled into the browser bundle, so they are for non-secret settings only. API keys never get a public name; `vite.clientEnv.ts` fails the build if one does. The older `VITE_*` and `NEXT_PUBLIC_VITE_*` names (cache server: `VITE_CACHE_URL`) still work until Soundings and trailer-vision have switched.
 ```
-VITE_CACHE_URL=http://localhost:4000
-VITE_GEMINI_API_KEY=...
-VITE_GEMINI_MODEL=gemini-2.5-pro
-VITE_DEEPSEEK_API_KEY=...
-VITE_OPENAI_API_KEY=...
-VITE_ANTHROPIC_API_KEY=...
-VITE_HUB_URL=http://127.0.0.1:8000   # link back to Soundings hub
+NEXT_PUBLIC_CONSTELLATIONS_URL=http://localhost:4000
+DEEPSEEK_API_KEY=...
+OPENAI_API_KEY=...
+ANTHROPIC_API_KEY=...
+NEXT_PUBLIC_HUB_URL=http://127.0.0.1:8000   # link back to Soundings hub
 ```
 
 ## Common pitfalls
@@ -94,10 +92,10 @@ Safe to run any time. Forces all expansions to re-fetch from the LLM.
 |------|---------|
 | `services/aiService.ts` | Provider dispatcher — reads `getLlmProvider()` at call time |
 | `services/aiUtils.ts` | Shared utilities: env reading, retry, `getLlmProvider`, `setServerLlmOverride`, `looksLikePersonName` |
-| `services/geminiService.ts` | Gemini LLM implementation + `defaultStartPairResult` |
+| `services/startSearchTerm.ts` | Cleans up pasted music titles before `classify-start` |
 | `services/deepseekService.ts` | DeepSeek / OpenAI / Anthropic implementation |
 | `hooks/useSearchHandlers.ts` | Handles search input → `classifyStartPair` → initial node |
 | `hooks/useExpansion.ts` | Handles node expansion → `fetchPersonWorks` / `fetchConnections` |
 | `components/ControlPanel.tsx` | Settings panel including LLM selector dropdown |
 | `server.ts` | Express cache/proxy server (port 4000) |
-| `index.tsx` | Standalone entry — passes `closeHref={VITE_HUB_URL}` to `<App>` |
+| `index.tsx` | Standalone entry — passes `closeHref={NEXT_PUBLIC_HUB_URL}` to `<App>` |

@@ -113,7 +113,7 @@
         <p>This document outlines the external API calls used by <strong>Constellations</strong>. All AI calls go
             through the cache server proxy (port 4000 in dev, Render in production) — the browser never calls LLM
             APIs directly. The cache server checks PostgreSQL first; on a miss, it forwards the call to the selected
-            LLM provider (DeepSeek by default; Gemini, OpenAI, and Anthropic also supported).</p>
+            LLM provider (DeepSeek by default; OpenAI and Anthropic also supported).</p>
 
         <hr>
 
@@ -153,21 +153,12 @@
         <h3>DeepSeek (default provider)</h3>
         <pre><code>curl https://api.deepseek.com/chat/completions \
   -H 'Content-Type: application/json' \
-  -H "Authorization: Bearer $VITE_DEEPSEEK_API_KEY" \
+  -H "Authorization: Bearer $DEEPSEEK_API_KEY" \
   -d '{
     "model": "deepseek-v4-flash",
     "messages": [{"role": "user", "content": "Classify \"Samuel Beckett\". Return JSON with type (Person or Event) and description."}],
     "max_tokens": 1024
   }'</code></pre>
-
-        <h3>Google Gemini</h3>
-        <p>The application can use <code>gemini-2.5-flash</code> (or <code>gemini-2.5-pro</code>) when provider is set to <code>gemini</code>.</p>
-        <pre><code>curl https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$VITE_GEMINI_API_KEY \
-    -H 'Content-Type: application/json' \
-    -d '{
-      "contents": [{"parts":[{"text": "Classify \"Samuel Beckett\". Return JSON with type (Person or Event) and description."}]}],
-      "generationConfig": {"response_mime_type": "application/json"}
-    }'</code></pre>
 
         <h3>System prompt (all providers)</h3>
         <p>The application sends this system instruction with every expansion call:</p>
@@ -223,19 +214,17 @@ Return strict JSON.</code></pre>
         <p>Used to find people connected to a work (e.g., cast of a play) or works connected to a person. Uses the
             system instruction above to enforce graph rules (bipartite structure, specificity).</p>
         <p><strong>Example Curl (Fetching Works for a Person)</strong>:</p>
-        <pre><code>curl https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$API_KEY \
-    -H 'Content-Type: application/json' \
-    -d '{
-      "system_instruction": {
-        "parts": [{"text": "You are a collaboration graph generator. Nodes are \"Things\" and \"People\". Return strict JSON."}]
-      },
-      "contents": [{
-        "parts":[{"text": "List 6-8 DISTINCT significant movies, events, or books associated with \"Samuel Beckett\". Include specific years."}]
-      }],
-      "generationConfig": {
-        "response_mime_type": "application/json"
-      }
-    }'</code></pre>
+        <pre><code>curl https://api.deepseek.com/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer $DEEPSEEK_API_KEY" \
+  -d '{
+    "model": "deepseek-v4-flash",
+    "messages": [
+      {"role": "system", "content": "You are a Bipartite Graph Generator. Return strict JSON."},
+      {"role": "user", "content": "List 6-8 DISTINCT significant movies, events, or books associated with \"Samuel Beckett\". Include specific years."}
+    ],
+    "response_format": {"type": "json_object"}
+  }'</code></pre>
 
         <hr>
 

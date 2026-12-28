@@ -26,9 +26,9 @@ export function readServerEnv(...keys: string[]): string {
 
 export function getOpenAiApiKey(): string {
   if (typeof window === "undefined") {
-    return readServerEnv("VITE_OPENAI_API_KEY", "OPENAI_API_KEY");
+    return readServerEnv("OPENAI_API_KEY");
   }
-  return normalizeEnvSecret(readBundledEnv("VITE_OPENAI_API_KEY"));
+  return "";
 }
 
 /** OpenAI / OpenAI-compatible chat/completions request config (server-safe env reads). */
@@ -40,20 +40,18 @@ export function getOpenAiCompatConfig(): {
   const apiKey = getOpenAiApiKey();
   const baseUrlRaw =
     typeof window === "undefined"
-      ? readServerEnv("VITE_OPENAI_BASE_URL", "OPENAI_BASE_URL")
-      : normalizeEnvSecret(readBundledEnv("VITE_OPENAI_BASE_URL"));
+      ? readServerEnv("OPENAI_BASE_URL")
+      : "";
   const baseUrl = (baseUrlRaw || "https://api.openai.com/v1").replace(/\/$/, "");
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     Authorization: `Bearer ${apiKey}`,
   };
   const org = readServerEnv(
-    "VITE_OPENAI_ORG",
     "OPENAI_ORG",
-    "VITE_OPENAI_ORGANIZATION",
     "OPENAI_ORGANIZATION",
   );
-  const project = readServerEnv("VITE_OPENAI_PROJECT", "OPENAI_PROJECT");
+  const project = readServerEnv("OPENAI_PROJECT");
   if (org) headers["OpenAI-Organization"] = org;
   if (project) headers["OpenAI-Project"] = project;
   return { apiKey, baseUrl, headers };
@@ -61,36 +59,27 @@ export function getOpenAiCompatConfig(): {
 
 export function getDeepSeekApiKey(): string {
   if (typeof window === "undefined") {
-    return readServerEnv("VITE_DEEPSEEK_API_KEY", "DEEPSEEK_API_KEY");
+    return readServerEnv("DEEPSEEK_API_KEY");
   }
-  return normalizeEnvSecret(readBundledEnv("VITE_DEEPSEEK_API_KEY"));
+  return "";
 }
 
 export function getAnthropicApiKey(): string {
   if (typeof window === "undefined") {
-    return readServerEnv("VITE_ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY");
+    return readServerEnv("ANTHROPIC_API_KEY");
   }
-  return normalizeEnvSecret(readBundledEnv("VITE_ANTHROPIC_API_KEY"));
+  return "";
 }
 
-/** Read a Vite-style env var from process (e.g. Next.js) or import.meta (Vite). */
-export function readBundledEnv(key: string): string {
-  const fromProcess = normalizeEnvSecret(getEnvVar(key));
-  if (fromProcess) return fromProcess;
-  // Dual-bundler: Vite uses `VITE_*`; Next exposes the same values as `NEXT_PUBLIC_VITE_*`
-  // (see apps/soundings/next.config `env`), not `NEXT_PUBLIC_*` with the `VITE_` infix stripped.
-  const nextKey = key.startsWith("VITE_") ? `NEXT_PUBLIC_${key}` : key;
-  const alt = normalizeEnvSecret(getEnvVar(nextKey));
-  if (alt) return alt;
-  try {
-    // @ts-ignore
-    if (typeof import.meta !== "undefined" && import.meta.env) {
-      // @ts-ignore
-      const v = import.meta.env[key];
-      if (v != null && String(v) !== "") return normalizeEnvSecret(String(v));
-    }
-  } catch {
-    /* ignore */
+/**
+ * Read a non-secret browser setting by its base name, e.g. `ANTHROPIC_MODEL`. The public name is
+ * `NEXT_PUBLIC_ANTHROPIC_MODEL`; the older `VITE_*` and `NEXT_PUBLIC_VITE_*` names still work until
+ * every host has switched. These values are visible to every visitor: never use for API keys.
+ */
+export function readPublicEnv(name: string): string {
+  for (const prefix of ["NEXT_PUBLIC_", "VITE_", "NEXT_PUBLIC_VITE_"]) {
+    const value = getEnvVar(prefix + name);
+    if (value) return value;
   }
   return "";
 }
@@ -126,11 +115,13 @@ export const getEnvCacheUrl = (): string => {
   // Next.js only inlines `process.env.FOO` when `FOO` is a static property access. Dynamic
   // `process.env[name]` stays empty in the browser bundle, which disables the cache proxy and
   // forces slow client-only paths (e.g. `extractMusicEntity`).
-  let source: "static-process" | "readBundled" | "none" = "none";
+  let source: "static-process" | "public-env" | "none" = "none";
   let out = "";
   try {
     if (typeof process !== "undefined" && process.env) {
       const direct = (
+        process.env.NEXT_PUBLIC_CONSTELLATIONS_URL ||
+        // Older names, until every host has switched.
         process.env.VITE_CACHE_URL ||
         process.env.VITE_CACHE_API_URL ||
         process.env.NEXT_PUBLIC_VITE_CACHE_URL ||
@@ -147,13 +138,14 @@ export const getEnvCacheUrl = (): string => {
   }
   if (!out) {
     const bundled = (
-      readBundledEnv("VITE_CACHE_URL") ||
-      readBundledEnv("VITE_CACHE_API_URL") ||
+      readPublicEnv("CONSTELLATIONS_URL") ||
+      readPublicEnv("CACHE_URL") ||
+      readPublicEnv("CACHE_API_URL") ||
       ""
     ).trim();
     if (bundled) {
       out = bundled;
-      source = "readBundled";
+      source = "public-env";
     }
   }
   if (
@@ -173,50 +165,6 @@ export const getEnvCacheUrl = (): string => {
   }
   return out;
 };
-
-/** Default when unset; override with VITE_GEMINI_MODEL or NEXT_PUBLIC_GEMINI_MODEL (Next maps via next.config env). */
-const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
-
-export const getEnvGeminiModel = (): string => {
-  const m = readBundledEnv("VITE_GEMINI_MODEL").trim();
-  return m || DEFAULT_GEMINI_MODEL;
-};
-
-export const getEnvGeminiModelClassify = (): string => {
-  const m = readBundledEnv("VITE_GEMINI_MODEL_CLASSIFY").trim();
-  return m || getEnvGeminiModel();
-};
-
-// Robust text extraction from Gemini API response
-export function getResponseText(response: any): string {
-  if (!response) return "";
-
-  // 1. Check if this is the GenerateContentResult wrapper
-  const actualResponse = response.response || response;
-
-  // 2. Check for .text() method (Standard SDK)
-  if (typeof actualResponse.text === 'function') {
-    try {
-      const t = actualResponse.text();
-      if (t) return t;
-    } catch (e) { }
-  }
-
-  // 3. Check for .text property
-  if (typeof actualResponse.text === 'string') return actualResponse.text;
-
-  // 4. Deep dive into candidates
-  try {
-    const candidates = actualResponse.candidates || [];
-    if (candidates.length > 0) {
-      const parts = candidates[0].content?.parts || [];
-      const textPart = parts.find((p: any) => p.text);
-      if (textPart) return textPart.text;
-    }
-  } catch (e) { }
-
-  return "";
-}
 
 // Clean JSON response from markdown wrappers
 export function cleanJson(text: unknown): string {
@@ -265,7 +213,7 @@ function extractFirstJsonSlice(s: string): string | null {
 }
 
 /**
- * Parse JSON from Gemini / proxy output: handles markdown fences, then plain text that may
+ * Parse JSON from LLM / proxy output: handles markdown fences, then plain text that may
  * include a JSON object embedded in prose (or model noise like "You are a…" before the object).
  */
 export function parseJsonFromModelText(text: unknown): unknown | null {
@@ -297,56 +245,6 @@ export async function jsonFromResponse<T = unknown>(res: Response): Promise<T | 
   } catch {
     return null;
   }
-}
-
-// Safely retrieve API key
-export async function getApiKey() {
-  let key = "";
-
-  // Try process.env first (Node.js)
-  try {
-    if (typeof process !== 'undefined' && process.env) {
-      const env = process.env;
-      key = env.VITE_API_KEY ||
-        env.NEXT_PUBLIC_API_KEY ||
-        env.REACT_APP_API_KEY ||
-        env.API_KEY ||
-        env.VITE_GEMINI_API_KEY ||
-        env.GEMINI_API_KEY ||
-        "";
-    }
-  } catch (e) { }
-
-  if (!key) {
-    try {
-      // @ts-ignore
-      if (typeof import.meta !== 'undefined' && import.meta.env) {
-        // Use literal access for Vite static replacement
-        // @ts-ignore
-        key = import.meta.env.VITE_API_KEY ||
-          // @ts-ignore
-          import.meta.env.VITE_GEMINI_API_KEY ||
-          "";
-      }
-    } catch (e) { }
-  }
-
-  if (!key && typeof window !== 'undefined' && (window as any).aistudio) {
-    try {
-      key = await (window as any).aistudio.getSelectedApiKey();
-    } catch (e) { }
-  }
-
-  // Log once whether a key was found (prefix only), to debug missing-key issues without leaking it.
-  if (typeof window !== 'undefined') {
-    (window as any).__codex_key_logged = (window as any).__codex_key_logged || false;
-    if (!(window as any).__codex_key_logged) {
-      console.log(`[Key] resolved ${key ? 'present' : 'missing'}${key ? ` (prefix: ${key.slice(0, 6)})` : ''}`);
-      (window as any).__codex_key_logged = true;
-    }
-  }
-
-  return key;
 }
 
 /**
@@ -421,24 +319,13 @@ export function clipForLlmLog(text: string, maxChars = 16000): string {
   return `${s.slice(0, maxChars)}\n… [truncated ${s.length - maxChars} more chars]`;
 }
 
-export function isRateLimitError(e: any): boolean {
-  if (e?.error?.code === 429 || e?.code === 429) return true;
-  const s = String(e?.error?.status || "").toLowerCase();
-  if (s === "resource_exhausted") return true;
-  const t = [e?.message, e?.error, e?.status, e?.code, typeof e === "string" ? e : ""]
-    .map(x => (typeof x === "object" ? JSON.stringify(x) : String(x ?? "")))
-    .join(" ")
-    .toLowerCase();
-  return t.includes("429") || t.includes("resource_exhausted");
-}
-
-export type LlmProviderId = "gemini" | "deepseek" | "openai" | "anthropic";
+export type LlmProviderId = "deepseek" | "openai" | "anthropic";
 
 const BROWSER_LLM_KEY = "constellations_llm_provider";
 const BROWSER_LLM_MODEL_KEY = "constellations_llm_model";
 
 function isValidProvider(v: string): v is LlmProviderId {
-  return v === "gemini" || v === "deepseek" || v === "openai" || v === "anthropic";
+  return v === "deepseek" || v === "openai" || v === "anthropic";
 }
 
 export function getBrowserLlmOverride(): LlmProviderId | null {
@@ -464,6 +351,9 @@ export function setBrowserLlmOverride(provider: LlmProviderId | null): void {
 export function getBrowserLlmModel(): string | null {
   if (typeof window === "undefined") return null;
   try {
+    // A model saved for a provider we no longer offer must not be sent to a different one.
+    const savedProvider = window.localStorage.getItem(BROWSER_LLM_KEY)?.trim().toLowerCase();
+    if (savedProvider && !isValidProvider(savedProvider)) return null;
     const v = window.localStorage.getItem(BROWSER_LLM_MODEL_KEY)?.trim() || null;
     if (v && getBrowserLlmOverride() === "anthropic" && isRetiredAnthropicModel(v)) {
       window.localStorage.removeItem(BROWSER_LLM_MODEL_KEY);
@@ -518,7 +408,7 @@ export function isRetiredAnthropicModel(model: string): boolean {
 export function resolveAnthropicModel(): string {
   const raw =
     getServerLlmModelOverride()?.trim() ||
-    readBundledEnv("VITE_ANTHROPIC_MODEL")?.trim() ||
+    readPublicEnv("ANTHROPIC_MODEL")?.trim() ||
     DEFAULT_ANTHROPIC_MODEL;
   if (isRetiredAnthropicModel(raw)) {
     console.warn(`[anthropic] replacing retired model "${raw}" with "${DEFAULT_ANTHROPIC_MODEL}"`);
@@ -531,7 +421,7 @@ export function getLlmProvider(): LlmProviderId {
   if (_serverLlmOverride) return _serverLlmOverride;
   const browser = getBrowserLlmOverride();
   if (browser) return browser;
-  const raw = (readBundledEnv("VITE_AI_PROVIDER") || "deepseek").trim().toLowerCase();
+  const raw = (readPublicEnv("AI_PROVIDER") || "deepseek").trim().toLowerCase();
   return isValidProvider(raw) ? raw : "deepseek";
 }
 

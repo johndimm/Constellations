@@ -8,10 +8,9 @@ import {
   fetchPersonWorks,
   fetchConnectionPath,
   findWikipediaTitle,
-  fetchOrgKeyPeopleBlockViaSearch,
   sanitizeSearchTerm,
 } from "../../services/aiService.js";
-import { resolveStartSearchTerm } from "../../services/geminiService.js";
+import { resolveStartSearchTerm } from "../../services/startSearchTerm.js";
 import { getOpenAiCompatConfig } from "../../services/aiUtils.js";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -32,8 +31,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return pathHandler(req, res);
     case "title":
       return titleHandler(req, res);
-    case "search-org":
-      return searchOrgHandler(req, res);
     case "openai-ping":
       return openaiPingHandler(req, res);
     default:
@@ -142,17 +139,6 @@ async function titleHandler(req: VercelRequest, res: VercelResponse) {
   if (!name) return res.status(400).json({ error: "name is required" });
   try {
     const result = await findWikipediaTitle(name, description);
-    return res.status(200).json(result);
-  } catch (e: any) {
-    return res.status(500).json({ error: e.message });
-  }
-}
-
-async function searchOrgHandler(req: VercelRequest, res: VercelResponse) {
-  const { orgName } = req.body || {};
-  if (!orgName) return res.status(400).json({ error: "orgName is required" });
-  try {
-    const result = await fetchOrgKeyPeopleBlockViaSearch(orgName);
     return res.status(200).json(result);
   } catch (e: any) {
     return res.status(500).json({ error: e.message });

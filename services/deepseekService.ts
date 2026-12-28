@@ -1,9 +1,10 @@
 "use client";
-import { GeminiResponse, PersonWorksResponse, PathResponse } from "../types.js";
-import { parseJsonFromModelText, withTimeout, withRetry, getEnvCacheUrl, readBundledEnv, readServerEnv, getLlmProvider, looksLikePersonName, getServerLlmModelOverride, getBrowserLlmModel, resolveAnthropicModel, getOpenAiCompatConfig, getDeepSeekApiKey, getAnthropicApiKey } from "./aiUtils.js";
-import type { LockedPair } from "./geminiService.js";
-
-export type { LockedPair };
+import { LlmConnectionsResponse, PersonWorksResponse, PathResponse } from "../types.js";
+import { parseJsonFromModelText, withTimeout, withRetry, getEnvCacheUrl, readServerEnv, getLlmProvider, looksLikePersonName, getServerLlmModelOverride, getBrowserLlmModel, resolveAnthropicModel, getOpenAiCompatConfig, getDeepSeekApiKey, getAnthropicApiKey } from "./aiUtils.js";
+export type LockedPair = {
+  atomicType: string;
+  compositeType: string;
+};
 
 const TIMEOUT_MS = 60000;
 const CLASSIFY_TIMEOUT_MS = 15000;
@@ -49,7 +50,7 @@ export async function callAltLlm(system: string, user: string, timeoutMs = TIMEO
 
   if (provider === "anthropic") {
     const key = getAnthropicApiKey();
-    if (!key) throw new Error("No VITE_ANTHROPIC_API_KEY or ANTHROPIC_API_KEY set");
+    if (!key) throw new Error("No ANTHROPIC_API_KEY set");
     logProviderKeyOnce("anthropic", key);
     const model = resolveAnthropicModel();
     const res = await fetch("https://api.anthropic.com/v1/messages", {
@@ -81,15 +82,15 @@ export async function callAltLlm(system: string, user: string, timeoutMs = TIMEO
   const baseUrl = isOpenAI
     ? openAi!.baseUrl
     : (typeof window === "undefined"
-        ? readServerEnv("VITE_DEEPSEEK_BASE_URL", "DEEPSEEK_BASE_URL")
-        : readBundledEnv("VITE_DEEPSEEK_BASE_URL")) || "https://api.deepseek.com/v1";
+        ? readServerEnv("DEEPSEEK_BASE_URL")
+        : "") || "https://api.deepseek.com/v1";
   const model = getServerLlmModelOverride() || (isOpenAI
     ? (typeof window === "undefined"
-        ? readServerEnv("VITE_OPENAI_MODEL", "OPENAI_MODEL")
-        : readBundledEnv("VITE_OPENAI_MODEL")) || "gpt-4o-mini"
+        ? readServerEnv("OPENAI_MODEL")
+        : "") || "gpt-4o-mini"
     : (typeof window === "undefined"
-        ? readServerEnv("VITE_DEEPSEEK_MODEL", "DEEPSEEK_MODEL")
-        : readBundledEnv("VITE_DEEPSEEK_MODEL")) || "deepseek-v4-flash");
+        ? readServerEnv("DEEPSEEK_MODEL")
+        : "") || "deepseek-v4-flash");
   const key = isOpenAI ? openAi!.apiKey : getDeepSeekApiKey();
   if (!key) throw new Error(`No API key set for ${provider}`);
   logProviderKeyOnce(provider, key);
@@ -323,7 +324,7 @@ export const fetchConnections = async (
   atomicType?: string,
   compositeType?: string,
   mentioningPageTitles?: string[]
-): Promise<GeminiResponse> => {
+): Promise<LlmConnectionsResponse> => {
   if (shouldProxy()) {
     return callAiProxy("/api/ai/connections", { nodeName, context, excludeNodes, wikiContext, wikipediaId, atomicType, compositeType, mentioningPageTitles });
   }
@@ -372,7 +373,7 @@ Return JSON:
       4,
       1000
     );
-    const parsed = parseJsonFromModelText(raw) as GeminiResponse | null;
+    const parsed = parseJsonFromModelText(raw) as LlmConnectionsResponse | null;
     if (!parsed || !Array.isArray(parsed.people)) return { people: [] };
     parsed.people = parsed.people
       .filter(p => isValidEntityName(p.name))

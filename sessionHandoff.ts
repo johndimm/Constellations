@@ -1,6 +1,6 @@
 "use client";
 import { GraphNode, GraphLink } from './types';
-import { LockedPair } from './services/geminiService';
+import type { LockedPair } from './services/aiService';
 import { dedupeGraph } from './services/graphUtils';
 
 const getLinkEndpointId = (x: string | number | GraphNode) =>

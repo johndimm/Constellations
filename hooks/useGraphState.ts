@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { GraphNode, GraphLink } from '../types';
-import { LockedPair, findWikipediaTitle } from '../services/geminiService';
+import { LockedPair, findWikipediaTitle } from '../services/aiService';
 import { fetchServerImage, getImageApiBaseUrl } from '../services/imageService';
 import { dedupeGraph } from '../services/graphUtils';
 import { GraphHandle } from '../components/Graph';
@@ -43,7 +43,6 @@ export function useGraphState(options: UseGraphStateOptions) {
     const [isTextOnly, setIsTextOnly] = useState(!!initialSession?.isTextOnly);
     const [searchMode, setSearchMode] = useState<'explore' | 'connect'>(initialSession?.searchMode ?? 'explore');
     const [error, setError] = useState<string | null>(null);
-    const [isKeyReady, setIsKeyReady] = useState(false);
     const [searchId, setSearchId] = useState(initialSession?.searchId ?? 0);
     const searchIdRef = useRef(initialSession?.searchId ?? 0);
 
@@ -399,8 +398,6 @@ export function useGraphState(options: UseGraphStateOptions) {
         setIsTextOnly,
         error,
         setError,
-        isKeyReady,
-        setIsKeyReady,
         searchId,
         setSearchId,
         searchIdRef,

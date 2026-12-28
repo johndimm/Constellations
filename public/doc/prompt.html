@@ -316,7 +316,7 @@
     <h2><span class="num">3</span> Data Sources</h2>
 
     <div class="source-block">
-        <div class="source-name">LLM — primary intelligence (DeepSeek / Gemini / OpenAI / Anthropic)</div>
+        <div class="source-name">LLM — primary intelligence (DeepSeek / OpenAI / Anthropic)</div>
         <ul>
             <li>Classify a search term into its bipartite pair and atomic/composite role</li>
             <li>Given a composite node, return 8–12 connected atomic nodes (e.g. actors for a film)</li>
@@ -331,7 +331,7 @@
     <div class="source-block">
         <div class="source-name">Wikipedia</div>
         <ul>
-            <li>Full plain-text article extract (not just intro) used as verified context for Gemini</li>
+            <li>Full plain-text article extract (not just intro) used as verified context for the LLM</li>
             <li>Canonical title resolution with redirect following</li>
             <li>Page IDs as the strongest deduplication key across nodes</li>
             <li>When a term has no article, find Wikipedia pages that mention it and use those as context</li>
@@ -471,7 +471,7 @@
 
 <section>
     <h2><span class="num">12</span> Kiosk / Domain Mode</h2>
-    <p>The app can be locked to a specific subject domain (History, Film, Literature, Music, Science, etc.). The selected domain is passed as context to Wikipedia and Gemini to disambiguate searches. Each domain has a label, description, and a list of seed terms. Admin mode allows editing domains in-app.</p>
+    <p>The app can be locked to a specific subject domain (History, Film, Literature, Music, Science, etc.). The selected domain is passed as context to Wikipedia and the LLM to disambiguate searches. Each domain has a label, description, and a list of seed terms. Admin mode allows editing domains in-app.</p>
 </section>
 
 <section>
@@ -492,7 +492,7 @@
         <li>Expansion cache read (GET) and write (POST)</li>
         <li>Saved graph CRUD</li>
         <li>Image fetching proxy (avoids browser CORS)</li>
-        <li>AI proxy: forwards Gemini calls using a server-side API key, so users don't need their own</li>
+        <li>AI proxy: forwards LLM calls using a server-side API key, so users don't need their own</li>
     </ul>
     <p>The server connects to PostgreSQL. All tables have permissive access policies since the data is non-sensitive.</p>
 </section>
@@ -503,7 +503,7 @@
         <div class="stack-item"><div class="stack-label">Frontend</div><div class="stack-val">React + TypeScript + Vite</div></div>
         <div class="stack-item"><div class="stack-label">Styling</div><div class="stack-val">Tailwind CSS</div></div>
         <div class="stack-item"><div class="stack-label">Graph rendering</div><div class="stack-val">D3.js force simulation</div></div>
-        <div class="stack-item"><div class="stack-label">AI</div><div class="stack-val">DeepSeek · Gemini · OpenAI · Anthropic</div></div>
+        <div class="stack-item"><div class="stack-label">AI</div><div class="stack-val">DeepSeek · OpenAI · Anthropic</div></div>
         <div class="stack-item"><div class="stack-label">Backend</div><div class="stack-val">Express.js + PostgreSQL</div></div>
         <div class="stack-item"><div class="stack-label">Database</div><div class="stack-val">Supabase (PostgreSQL)</div></div>
         <div class="stack-item"><div class="stack-label">Hosting</div><div class="stack-val">Vercel (frontend) · Render (backend)</div></div>

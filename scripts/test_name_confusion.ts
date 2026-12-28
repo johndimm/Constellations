@@ -1,5 +1,5 @@
 
-import { fetchConnections, fetchPersonWorks, classifyEntity } from '../services/geminiService';
+import { fetchConnections, fetchPersonWorks, classifyEntity } from '../services/aiService';
 import { fetchWikipediaSummary } from '../services/wikipediaService';
 import dotenv from 'dotenv';
 import path from 'path';
@@ -8,8 +8,8 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(__dirname, '../.env.local') });
 
-async function testGeminiConfusion(term, context) {
-    console.log(`Testing Gemini expansion for: "${term}" with context: "${context}"`);
+async function testNameConfusion(term, context) {
+    console.log(`Testing expansion for: "${term}" with context: "${context}"`);
 
     try {
         const wiki = await fetchWikipediaSummary(term, context);
@@ -27,7 +27,7 @@ async function testGeminiConfusion(term, context) {
             data = await fetchConnections(term, context, [], wiki.extract || undefined, wiki.pageid?.toString(), undefined, classification.type, wiki.mentioningPageTitles);
         }
 
-        console.log("\nGemini Expansion Data:");
+        console.log("\nExpansion Data:");
         console.log(JSON.stringify(data, null, 2));
 
     } catch (err) {
@@ -36,4 +36,4 @@ async function testGeminiConfusion(term, context) {
 }
 
 const context = "Actors / Movies / TV";
-testGeminiConfusion("Rick Moy", context);
+testNameConfusion("Rick Moy", context);

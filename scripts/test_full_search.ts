@@ -1,5 +1,5 @@
 
-import { classifyStartPair } from '../services/geminiService';
+import { classifyStartPair } from '../services/aiService';
 import { fetchWikipediaSummary } from '../services/wikipediaService';
 
 async function testFullSearch(term) {

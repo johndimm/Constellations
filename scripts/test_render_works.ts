@@ -17,6 +17,7 @@ function getBase(): string {
     process.env.CLASSIFY_BASE_URL ||
     process.env.RENDER_CLASSIFY_BASE_URL ||
     process.env.WORKS_BASE_URL ||
+    process.env.NEXT_PUBLIC_CONSTELLATIONS_URL ||
     process.env.VITE_CACHE_URL ||
     DEFAULT_BASE
   ).replace(/\/$/, "");
@@ -97,7 +98,7 @@ async function testWorksSuccess(base: string) {
     if (errMsg.includes("429") || errMsg.toLowerCase().includes("resource_exhausted")) {
       console.error(
         "\nDiagnosis: upstream returned 429. Redeploy server.ts so /api/ai/works returns HTTP 200 with { works: [] } on failure, " +
-          "or set LLM_PROVIDER + keys / Gemini fallback on Render.\n"
+          "or check the provider quota.\n"
       );
     }
     process.exit(1);

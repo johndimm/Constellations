@@ -34,6 +34,7 @@ async function main() {
   const base = (
     process.env.CLASSIFY_BASE_URL ||
     process.env.RENDER_CLASSIFY_BASE_URL ||
+    process.env.NEXT_PUBLIC_CONSTELLATIONS_URL ||
     process.env.VITE_CACHE_URL ||
     DEFAULT_BASE
   )
@@ -67,9 +68,9 @@ async function main() {
     const errMsg = typeof (json as any)?.error === "string" ? (json as any).error : "";
     if (errMsg.includes("429") || errMsg.toLowerCase().includes("resource_exhausted")) {
       console.error(
-        "\nDiagnosis: upstream Gemini/Vertex returned 429. Redeploy server.ts so /api/ai/classify-start " +
+        "\nDiagnosis: the LLM provider returned 429. Redeploy server.ts so /api/ai/classify-start " +
           "returns HTTP 200 with a default Person↔Event payload on failure (see defaultStartPairResult catch). " +
-          "Or set LLM_PROVIDER + OpenAI keys on Render so the server does not depend only on Gemini quota.\n"
+          "Or check the provider quota.\n"
       );
     }
     process.exit(1);

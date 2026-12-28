@@ -21,24 +21,22 @@ export function cors(req: VercelRequest, res: VercelResponse): boolean {
 
 function serverHasCredentials(provider: string): boolean {
   switch (provider) {
-    case "gemini":
-      return !!(process.env.GEMINI_API_KEY || process.env.VITE_API_KEY || process.env.VITE_GEMINI_API_KEY);
     case "deepseek":
-      return !!(process.env.VITE_DEEPSEEK_API_KEY || process.env.DEEPSEEK_API_KEY);
+      return !!(process.env.DEEPSEEK_API_KEY);
     case "openai":
-      return !!(process.env.VITE_OPENAI_API_KEY?.trim() || process.env.OPENAI_API_KEY?.trim());
+      return !!(process.env.OPENAI_API_KEY?.trim());
     case "anthropic":
-      return !!(process.env.VITE_ANTHROPIC_API_KEY || process.env.ANTHROPIC_API_KEY);
+      return !!(process.env.ANTHROPIC_API_KEY);
     default:
       return false;
   }
 }
 
 function firstAvailableProvider(): LlmProviderId {
-  for (const p of ["deepseek", "gemini", "openai"] as LlmProviderId[]) {
+  for (const p of ["deepseek", "openai", "anthropic"] as LlmProviderId[]) {
     if (serverHasCredentials(p)) return p;
   }
-  return "gemini";
+  return "deepseek";
 }
 
 export function applyProviderFromRequest(body: any): void {
@@ -50,6 +48,7 @@ export function applyProviderFromRequest(body: any): void {
   } else {
     setServerLlmOverride(null);
   }
-  const model = body?.llmModel;
+  // A model name only makes sense for the provider it was chosen with.
+  const model = !requested || serverHasCredentials(requested) ? body?.llmModel : null;
   setServerLlmModelOverride(model && typeof model === "string" ? model : null);
 }

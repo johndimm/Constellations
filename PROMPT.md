@@ -28,7 +28,7 @@ The second key decision was laziness by design. No pre-built database. The whole
 3. The pair type is locked for the session. Expanding a Person node yields its Movies; expanding a Movie yields its People.
 4. Nodes expand on click. The graph grows outward from the seed.
 
-**LLM routing:** Multiple providers supported — DeepSeek (default), Gemini, OpenAI, Anthropic. Provider is selected in the ControlPanel and persisted to localStorage. All AI calls go through the cache server; the browser sends `llmProvider` in every request body so the server honors the selection.
+**LLM routing:** Multiple providers supported — DeepSeek (default), OpenAI, Anthropic. Provider is selected in the ControlPanel and persisted to localStorage. All AI calls go through the cache server; the browser sends `llmProvider` in every request body so the server honors the selection.
 
 **Proxy / cache pattern:** All LLM calls go through `http://localhost:4000/api/ai/*`. The server checks PostgreSQL first; on miss, calls the LLM and caches the result. This makes repeat visits instant and limits API spend.
 

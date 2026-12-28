@@ -1,25 +1,16 @@
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { resolve } from 'path';
+import { assertNoPublicSecrets, publicEnvPrefix } from './vite.clientEnv';
 
 export default defineConfig(({ mode }) => {
-    const env = loadEnv(mode, '.', '');
+    assertNoPublicSecrets(mode);
     return {
+        envPrefix: publicEnvPrefix,
         root: '.', // Build from root so we can access components
         publicDir: 'chrome-extension/public',
         plugins: [tailwindcss(), react()],
-        define: {
-            // Force API keys to be empty in the extension build. 
-            // All AI requests will be proxied through the backend.
-            'process.env.GEMINI_API_KEY': JSON.stringify(''),
-            'process.env.API_KEY': JSON.stringify(''),
-            'import.meta.env.VITE_GEMINI_API_KEY': JSON.stringify(''),
-            'import.meta.env.GEMINI_API_KEY': JSON.stringify(''),
-            'import.meta.env.VITE_API_KEY': JSON.stringify(''),
-            'import.meta.env.VITE_CACHE_URL': JSON.stringify(env.VITE_CACHE_URL || env.VITE_CACHE_API_URL || ""),
-            'import.meta.env.VITE_CACHE_API_URL': JSON.stringify(env.VITE_CACHE_URL || env.VITE_CACHE_API_URL || "")
-        },
         build: {
             outDir: 'dist-extension',
             emptyOutDir: true,
@@ -37,7 +28,6 @@ export default defineConfig(({ mode }) => {
                     manualChunks: {
                         'vendor-react': ['react', 'react-dom'],
                         'vendor-d3': ['d3'],
-                        'vendor-ai': ['@google/genai'],
                         'vendor-icons': ['lucide-react']
                     },
                     entryFileNames: (chunkInfo) => {

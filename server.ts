@@ -6,8 +6,8 @@ import crypto from "crypto";
 import path from "path";
 import { fileURLToPath } from "url";
 import fs from "fs";
-import { fetchConnections, fetchPersonWorks, classifyEntity, classifyStartPair, fetchConnectionPath, findWikipediaTitle, fetchOrgKeyPeopleBlockViaSearch, sanitizeSearchTerm, setServerLlmOverride } from "./services/aiService";
-import { resolveStartSearchTerm } from "./services/geminiService";
+import { fetchConnections, fetchPersonWorks, classifyEntity, classifyStartPair, fetchConnectionPath, findWikipediaTitle, sanitizeSearchTerm, setServerLlmOverride } from "./services/aiService";
+import { resolveStartSearchTerm } from "./services/startSearchTerm";
 import type { LlmProviderId } from "./services/aiUtils";
 import { setServerLlmModelOverride, resolveAnthropicModel, getOpenAiCompatConfig } from "./services/aiUtils";
 import { fetchWikipediaSummary } from "./services/wikipediaService";
@@ -1030,20 +1030,19 @@ app.get("/api/ai/openai-ping", async (_req, res) => {
 /** Returns true if this server has credentials for the given provider. */
 function serverHasCredentials(provider: string): boolean {
   switch (provider) {
-    case "gemini":  return !!(process.env.GEMINI_API_KEY || process.env.VITE_API_KEY || process.env.VITE_GEMINI_API_KEY);
-    case "deepseek": return !!process.env.VITE_DEEPSEEK_API_KEY;
-    case "openai":     return !!(process.env.VITE_OPENAI_API_KEY?.trim() || process.env.OPENAI_API_KEY?.trim());
-    case "anthropic":  return !!process.env.VITE_ANTHROPIC_API_KEY;
+    case "deepseek": return !!(process.env.DEEPSEEK_API_KEY);
+    case "openai":     return !!(process.env.OPENAI_API_KEY?.trim());
+    case "anthropic":  return !!(process.env.ANTHROPIC_API_KEY);
     default:           return false;
   }
 }
 
-/** Returns the first provider this server has credentials for, or "gemini" as last resort. */
+/** Returns the first provider this server has credentials for, or "deepseek" as last resort. */
 function firstAvailableProvider(): LlmProviderId {
-  for (const p of ["deepseek", "gemini", "openai"] as LlmProviderId[]) {
+  for (const p of ["deepseek", "openai", "anthropic"] as LlmProviderId[]) {
     if (serverHasCredentials(p)) return p;
   }
-  return "gemini";
+  return "deepseek";
 }
 
 /** Honor the browser's provider+model choice, but fall back if this server lacks credentials. */
@@ -1063,7 +1062,8 @@ function applyProviderFromRequest(req: express.Request): void {
       setServerLlmOverride(null);
     }
   }
-  const model = req.body?.llmModel;
+  // A model name only makes sense for the provider it was chosen with.
+  const model = !requested || serverHasCredentials(requested) ? req.body?.llmModel : null;
   setServerLlmModelOverride(model && typeof model === "string" ? model : null);
   if (activeProvider === "anthropic") {
     console.log(`🤖 [LLM] anthropic / ${resolveAnthropicModel()}`);
@@ -1146,17 +1146,6 @@ app.post("/api/ai/title", async (req, res) => {
   if (!name) return res.status(400).json({ error: "name is required" });
   try {
     const result = await findWikipediaTitle(name, description);
-    return res.status(200).json(result);
-  } catch (e: any) {
-    return res.status(500).json({ error: e.message });
-  }
-});
-
-app.post("/api/ai/search-org", async (req, res) => {
-  const { orgName } = req.body;
-  if (!orgName) return res.status(400).json({ error: "orgName is required" });
-  try {
-    const result = await fetchOrgKeyPeopleBlockViaSearch(orgName);
     return res.status(200).json(result);
   } catch (e: any) {
     return res.status(500).json({ error: e.message });

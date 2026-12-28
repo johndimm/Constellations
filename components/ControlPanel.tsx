@@ -364,7 +364,6 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                       title="Model provider for AI calls from this tab"
                     >
                       <option value="env">Default (from .env)</option>
-                      <option value="gemini">Google Gemini</option>
                       <option value="openai">OpenAI</option>
                       <option value="deepseek">DeepSeek</option>
                       <option value="anthropic">Anthropic</option>

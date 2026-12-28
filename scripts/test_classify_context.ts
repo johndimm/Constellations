@@ -1,5 +1,5 @@
 
-import { classifyStartPair } from '../services/geminiService';
+import { classifyStartPair } from '../services/aiService';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';

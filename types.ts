@@ -49,14 +49,7 @@ export interface GraphLink extends SimulationLinkDatum<GraphNode> {
   };
 }
 
-export interface GeminiEntity {
-  name: string;
-  type: string;
-  description: string;
-  role: string; // Role in the parent connection
-}
-
-export interface GeminiPerson {
+export interface LlmPerson {
   name: string;
   wikipediaTitle?: string; // Canonical Wikipedia page title (may include disambiguation parentheses)
   role: string; // Role in the source node
@@ -66,9 +59,9 @@ export interface GeminiPerson {
   evidencePageTitle?: string; // Which page the snippet came from (usually the source title)
 }
 
-export interface GeminiResponse {
+export interface LlmConnectionsResponse {
   sourceYear?: number;
-  people: GeminiPerson[];
+  people: LlmPerson[];
 }
 
 export interface PersonWork {

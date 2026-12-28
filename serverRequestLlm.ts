@@ -1,13 +1,13 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
-export type RequestLlmId = "gemini" | "openai" | "deepseek" | "anthropic";
+export type RequestLlmId = "openai" | "deepseek" | "anthropic";
 
 const als = new AsyncLocalStorage<RequestLlmId>();
 
 function normalize(raw: unknown): RequestLlmId | null {
   if (raw === undefined || raw === null) return null;
   const v = String(raw).trim().toLowerCase();
-  if (v === "gemini" || v === "openai" || v === "deepseek" || v === "anthropic") return v;
+  if (v === "openai" || v === "deepseek" || v === "anthropic") return v;
   return null;
 }
 

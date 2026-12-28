@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useCallback } from 'react';
 import { GraphNode, GraphLink } from '../types';
-import { fetchConnections, fetchPersonWorks, classifyEntity, fetchOrgKeyPeopleBlockViaSearch, LockedPair } from '../services/aiService';
+import { fetchConnections, fetchPersonWorks, classifyEntity, LockedPair } from '../services/aiService';
 import { fetchWikipediaSummary, fetchWikipediaExtract, fetchWikidataKeyPeopleForTitle, fetchWikidataCastForTitle } from '../services/wikipediaService';
 import {
     searchOpenAlexAuthor,
@@ -39,7 +39,6 @@ interface UseExpansionOptions {
     cacheEnabled: boolean;
     cacheBaseUrl: string;
     ENABLE_ACADEMIC_CORPORA: boolean;
-    ENABLE_WEB_SEARCH: boolean;
     loadNodeImage: (nodeId: number | string, title: string, context?: string, fallbackNode?: any, opts?: any) => Promise<void>;
     saveCacheNodeMeta: (nodeId: number | string, meta: any, fallbackNode?: any) => Promise<void>;
     setNewlyExpandedNodeIds: (ids: (number | string)[]) => void;
@@ -57,7 +56,7 @@ export function useExpansion(options: UseExpansionOptions) {
         graphDataRef, setGraphData, setIsProcessing, setError,
         searchIdRef, lockedPairRef, nodesRef, selectedNodeRef,
         autoExpandMoreDoneRef, cacheEnabled, cacheBaseUrl,
-        ENABLE_ACADEMIC_CORPORA, ENABLE_WEB_SEARCH, loadNodeImage, saveCacheNodeMeta,
+        ENABLE_ACADEMIC_CORPORA, loadNodeImage, saveCacheNodeMeta,
         setNewlyExpandedNodeIds, setExpandingNodeId, setNewChildNodeIds,
         setSelectedNode, setSelectedLink, exploreTerm, isTextOnly, graphRef
     } = options;
@@ -351,9 +350,6 @@ export function useExpansion(options: UseExpansionOptions) {
                         if (wd.ceos.length) lines.push(`Chief Executive Officers: ${wd.ceos.join(', ')}`);
                         if (wd.keyPeople.length) lines.push(`Key People: ${wd.keyPeople.join(', ')}`);
                         if (lines.length) verifiedContext = `${verifiedContext}\n\nWIKIDATA (structured properties for "${node.title}", ${wd.wikidataId}):\n${lines.map(l => `- ${l}`).join('\n')}\n`;
-                    } else if (ENABLE_WEB_SEARCH && (verifiedContext || '').trim().length < 400) {
-                        const grounded = await fetchOrgKeyPeopleBlockViaSearch(node.title);
-                        if (grounded) verifiedContext = `${verifiedContext}\n\n${grounded}\n`;
                     }
                 }
             } catch (e) { }
@@ -763,7 +759,7 @@ export function useExpansion(options: UseExpansionOptions) {
             clearTimeout(loadingGuard);
             if (!isStale()) setIsProcessing(false);
         }
-    }, [loadNodeImage, cacheEnabled, fetchCacheExpansion, saveCacheExpansion, cacheBaseUrl, saveCacheNodeMeta, setGraphData, setIsProcessing, setError, searchIdRef, lockedPairRef, nodesRef, selectedNodeRef, autoExpandMoreDoneRef, ENABLE_ACADEMIC_CORPORA, ENABLE_WEB_SEARCH, setNewlyExpandedNodeIds, setExpandingNodeId, setNewChildNodeIds, setSelectedNode, setSelectedLink, exploreTerm, isTextOnly, graphRef]);
+    }, [loadNodeImage, cacheEnabled, fetchCacheExpansion, saveCacheExpansion, cacheBaseUrl, saveCacheNodeMeta, setGraphData, setIsProcessing, setError, searchIdRef, lockedPairRef, nodesRef, selectedNodeRef, autoExpandMoreDoneRef, ENABLE_ACADEMIC_CORPORA, setNewlyExpandedNodeIds, setExpandingNodeId, setNewChildNodeIds, setSelectedNode, setSelectedLink, exploreTerm, isTextOnly, graphRef]);
 
     return { fetchAndExpandNode, fetchCacheExpansion, saveCacheExpansion };
 }

@@ -35,7 +35,7 @@ export const canonicalType = (t?: string) => {
     const norm = (t || '').trim().toLowerCase();
     if (!norm) return '';
     // Unify all common creative works and events into a single bucket.
-    // This handles cases where Gemini might call a movie an "Event" in one context 
+    // This handles cases where the LLM might call a movie an "Event" in one context 
     // and a "Movie/Work" in another.
     if ([
         'work', 'event', 'composite',

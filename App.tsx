@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import { buildWikiUrl } from './utils/wikiUtils';
-import { Key, Search, HelpCircle, Minimize2, Maximize2, ExternalLink } from 'lucide-react';
+import { Search, HelpCircle, Minimize2, Maximize2, ExternalLink } from 'lucide-react';
 import Graph from './components/Graph';
 import ControlPanel from './components/ControlPanel';
 import Sidebar from './components/Sidebar';
@@ -11,7 +11,7 @@ import AppNotifications from './components/AppNotifications';
 import AppConfirmDialog from './components/AppConfirmDialog';
 import HelpOverlay from './components/HelpOverlay';
 import { GraphNode, GraphLink } from './types';
-import { getApiKey, readBundledEnv, getLlmProvider, getBrowserLlmModel } from './services/aiUtils';
+import { readPublicEnv, getLlmProvider, getBrowserLlmModel } from './services/aiUtils';
 import { getEffectiveCacheBaseUrl } from './services/cacheService';
 import { useNodeClickHandler } from './hooks/useNodeClickHandler';
 
@@ -236,9 +236,7 @@ const App: React.FC<AppProps> = ({
         ? initialSessionProp
         : null;
     const skipPlayerBootstrapRef = useRef(!!initialSession);
-    const wsRaw = readBundledEnv('VITE_ENABLE_WEB_SEARCH');
-    const ENABLE_WEB_SEARCH = String(wsRaw).trim().toLowerCase() === 'true' || wsRaw === '1';
-    const acadRaw = readBundledEnv('VITE_ENABLE_ACADEMIC_CORPORA');
+    const acadRaw = readPublicEnv('ENABLE_ACADEMIC_CORPORA');
     const ENABLE_ACADEMIC_CORPORA = acadRaw !== 'false' && acadRaw !== '0';
 
     const cacheBaseUrl = getEffectiveCacheBaseUrl();
@@ -274,7 +272,7 @@ const App: React.FC<AppProps> = ({
         isProcessing, setIsProcessing, selectedNode, setSelectedNode,
         selectedLink, setSelectedLink, isCompact, setIsCompact,
         isTimelineMode, setIsTimelineMode, isTextOnly, setIsTextOnly,
-        dimensions, error, setError, isKeyReady, setIsKeyReady,
+        dimensions, error, setError,
         nodesRef, graphRef, autoExpandMoreDoneRef, searchId, setSearchId,
         searchIdRef, deletePreview, setDeletePreview, pathNodeIds, setPathNodeIds,
         newlyExpandedNodeIds, setNewlyExpandedNodeIds, expandingNodeId, setExpandingNodeId,
@@ -289,7 +287,7 @@ const App: React.FC<AppProps> = ({
     const { fetchAndExpandNode, saveCacheExpansion } = useExpansion({
         graphDataRef, setGraphData, setIsProcessing, setError, searchIdRef, lockedPairRef: state.lockedPairRef,
         nodesRef, selectedNodeRef: state.selectedNodeRef, autoExpandMoreDoneRef,
-        cacheEnabled, cacheBaseUrl, ENABLE_ACADEMIC_CORPORA, ENABLE_WEB_SEARCH,
+        cacheEnabled, cacheBaseUrl, ENABLE_ACADEMIC_CORPORA,
         loadNodeImage, saveCacheNodeMeta,
         setNewlyExpandedNodeIds, setExpandingNodeId, setNewChildNodeIds,
         setSelectedNode, setSelectedLink, exploreTerm: '', isTextOnly, graphRef
@@ -349,23 +347,6 @@ const App: React.FC<AppProps> = ({
         setSelectedNode(node);
         setContextMenu({ node, x: event.clientX, y: event.clientY });
     }, [setSelectedNode, setContextMenu]);
-
-    useEffect(() => {
-        const checkKey = async () => {
-            if (cacheBaseUrl) {
-                setIsKeyReady(true);
-                return;
-            }
-            const envKey = await getApiKey();
-            if ((window as any).aistudio) {
-                const hasKey = await (window as any).aistudio.hasSelectedApiKey();
-                setIsKeyReady(hasKey || !!envKey);
-            } else {
-                if (envKey) setIsKeyReady(true);
-            }
-        };
-        checkKey();
-    }, [setIsKeyReady]);
 
     const handleStartSearchRef = useRef(handleStartSearch);
     useEffect(() => {
@@ -541,17 +522,17 @@ const App: React.FC<AppProps> = ({
         const startParam = params.get('start');
         const endParam = params.get('end');
 
-        if (queryParam && isKeyReady && nodes.length === 0) {
+        if (queryParam && nodes.length === 0) {
             urlQueryProcessedRef.current = true;
             handleStartSearchRef.current(queryParam);
-        } else if (startParam && endParam && isKeyReady && nodes.length === 0) {
+        } else if (startParam && endParam && nodes.length === 0) {
             urlQueryProcessedRef.current = true;
             setSearchMode('connect');
             setPathStart(startParam);
             setPathEnd(endParam);
             handlePathSearchRef.current(startParam, endParam);
         }
-    }, [isKeyReady, nodes.length, setSearchMode, setPathStart, setPathEnd]);
+    }, [nodes.length, setSearchMode, setPathStart, setPathEnd]);
 
     const applyGraphData = useCallback((data: any, sourceLabel: string) => {
         try {
@@ -585,14 +566,14 @@ const App: React.FC<AppProps> = ({
     const urlGraphProcessedRef = useRef(false);
     useEffect(() => {
         if (urlGraphProcessedRef.current || urlQueryProcessedRef.current) return;
-        if (!isKeyReady || nodes.length > 0 || !cacheBaseUrl) return;
+        if (nodes.length > 0 || !cacheBaseUrl) return;
         const graphParam = new URLSearchParams(window.location.search).get('graph');
         if (graphParam) {
             urlGraphProcessedRef.current = true;
             urlQueryProcessedRef.current = true;
             handleLoadGraph(graphParam, applyGraphData);
         }
-    }, [isKeyReady, nodes.length, cacheBaseUrl, handleLoadGraph, applyGraphData]);
+    }, [nodes.length, cacheBaseUrl, handleLoadGraph, applyGraphData]);
 
     const handleOpenPeopleBrowser = useCallback(() => {
         const newParams = new URLSearchParams(window.location.search);
@@ -600,17 +581,6 @@ const App: React.FC<AppProps> = ({
         window.history.pushState({ browse: 'people' }, '', window.location.pathname + '?' + newParams.toString());
         setPeopleBrowserOpen(true);
     }, [setPeopleBrowserOpen]);
-
-    if (!isKeyReady) {
-        return (
-            <div className={`flex flex-col items-center justify-center bg-slate-900 text-white space-y-6 ${embedded ? "h-full w-full" : "h-screen w-screen"}`}>
-                <h1 className="text-4xl font-bold bg-gradient-to-r from-indigo-400 via-purple-400 to-cyan-400 bg-clip-text text-transparent">Constellations</h1>
-                <button onClick={async () => { if ((window as any).aistudio) { await (window as any).aistudio.openSelectKey(); setIsKeyReady(true); } }} className="bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-3 rounded-xl font-medium transition-all hover:scale-105">
-                    <Key size={20} className="inline mr-2" /> Select API Key
-                </button>
-            </div>
-        );
-    }
 
     // Fresh graph row for the open context menu (stale `node` would miss isLoading/expanded updates).
     const contextMenuNodeLive: GraphNode | null = contextMenu

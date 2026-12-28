@@ -79,7 +79,7 @@ For inspiration, I scored the 5,000 "top" biographies from Simple Wikipedia base
 
 ## Technical Architecture
 
-- **Live Queries**: Uses **Gemini** models to identify connections on the fly (configurable via `VITE_GEMINI_MODEL`).
+- **Live Queries**: Uses DeepSeek (default), OpenAI, or Anthropic models to identify connections on the fly.
 - **Multi-source context + metadata**: Uses **Wikipedia/Wikidata** plus **academic corpora/metadata APIs** (currently OpenAlex, with Crossref/DOI metadata as a fallback) when helpful.
 - **Image Logic**: Currently queries **Wikipedia Commons** for images rather than the LLM (which the agents claimed would be too error-prone, though the current way has its own quirks!).
 - **Persistence**: Saved graphs and LLM responses are cached in a **PostgreSQL (Supabase)** database to reduce tokens and speed up recurring paths.
@@ -95,12 +95,12 @@ For inspiration, I scored the 5,000 "top" biographies from Simple Wikipedia base
    ```
 
 2. **Setup Env**:
-   Create a `.env` file with your Gemini API key and Supabase URL.
+   Create a `.env` file with your DeepSeek API key and Supabase URL.
    ```env
-   VITE_GEMINI_API_KEY=your_key_here
+   DEEPSEEK_API_KEY=your_key_here
    # Optional:
-   VITE_GEMINI_MODEL=gemini-2.5-flash
-   VITE_GEMINI_MODEL_CLASSIFY=gemini-2.5-pro
+   OPENAI_API_KEY=your_key_here
+   ANTHROPIC_API_KEY=your_key_here
    DATABASE_URL=your_postgres_url
    ```
 
